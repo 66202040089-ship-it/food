@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ยืนยันการสั่งซื้อ - Food Delivery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* (CSS เดิมทั้งหมด) */
+    :root {
+      --primary-color: #00B14F; 
+    }
+    body { margin: 0; font-family: 'Mitr', sans-serif; background: #f5f5f5; }
+    .header { 
+      background: white; padding: 20px 40px; display: flex; 
+      justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.05); align-items: center; 
+    }
+    .header h1 { color: var(--primary-color); margin: 0; font-size: 1.5rem; }
+    .nav-btn {
+      background: #f1f1f1; color: #333; border: none; padding: 10px 15px;
+      font-family: 'Mitr', sans-serif; font-size: 1rem; border-radius: 4px;
+      cursor: pointer; transition: 0.3s; text-decoration: none;
+    }
+    .nav-btn:hover { background: #e0e0e0; }
+    
+    .container {
+      display: flex; flex-wrap: wrap; max-width: 1000px;
+      margin: 30px auto; padding: 20px; gap: 30px;
+    }
+    .order-summary {
+      flex: 2; background: white; border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      padding: 25px; min-width: 300px;
+    }
+    .order-summary h2 { margin-top: 0; }
+    #summary-items { border-bottom: 1px solid #eee; margin-bottom: 15px; }
+    .summary-item { display: flex; justify-content: space-between; padding: 8px 0; font-size: 1rem; }
+    .summary-item span:first-child { color: #333; }
+    .summary-item span:last-child { color: var(--primary-color); font-weight: 500; }
+    #summary-total {
+      font-size: 1.2rem; font-weight: 600;
+      display: flex; justify-content: space-between;
+    }
+    #cart-empty { display: none; text-align: center; color: #888; }
+
+    .delivery-details {
+      flex: 3; background: white; border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      padding: 25px; min-width: 300px;
+    }
+    .delivery-details h2 { margin-top: 0; }
+    input, textarea {
+      width: 100%; padding: 12px; margin-bottom: 15px;
+      border: 1px solid #ddd; box-sizing: border-box;
+      border-radius: 4px; font-family: 'Mitr', sans-serif; font-size: 1rem;
+    }
+    label {
+      font-weight: 500;
+      margin-bottom: 5px;
+      display: block;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .confirm-btn {
+      width: 100%; background: #28a745; color: white; padding: 12px;
+      border: none; cursor: pointer; font-size: 1.1rem; border-radius: 4px;
+      transition: 0.3s; font-family: 'Mitr', sans-serif; font-weight: 600;
+    }
+    .confirm-btn:hover { background: #218838; }
+    .confirm-btn:disabled { background: #ccc; }
+
+    .payment-options {
+      margin-bottom: 20px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px 15px;
+      background: #fafafa;
+    }
+    .payment-option {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+    }
+    .payment-option + .payment-option {
+      border-top: 1px solid #eee;
+    }
+    .payment-option input[type="radio"] {
+      width: auto; 
+      margin-bottom: 0;
+      margin-right: 12px;
+      flex-shrink: 0;
+      transform: scale(1.2); 
+    }
+    .payment-option label {
+      margin: 0;
+      font-weight: 500;
+      color: #333;
+      font-size: 1.05rem;
+    }
+
+    #bank-list {
+      display: none; 
+      padding: 10px 10px 5px 30px; 
+      margin-top: -5px;
+      margin-bottom: 10px;
+      background: #fdfdfd; 
+      border: 1px solid #eee; 
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+    }
+    #bank-list label {
+      font-size: 0.95rem; 
+      color: #555;
+    }
+    .bank-option {
+      display: flex;
+      align-items: center;
+      padding: 5px 0;
+    }
+    .bank-option input[type="radio"] {
+      transform: scale(1.1);
+      margin-right: 10px;
+    }
+    .bank-option label {
+      font-size: 1rem;
+      font-weight: 400; 
+    }
+    
+    /* --- (NEW) Custom Modal Styles --- */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white; border-radius: 8px;
+      padding: 25px 30px;
+      min-width: 300px; max-width: 450px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+      text-align: center;
+      font-family: 'Mitr', sans-serif;
+    }
+    .modal-content h3 { margin-top: 0; color: #333; }
+    .modal-content p { color: #555; font-size: 1rem; margin-bottom: 25px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; }
+    .modal-btn {
+      border: none; padding: 10px 20px; font-family: 'Mitr', sans-serif;
+      font-size: 1rem; border-radius: 4px; cursor: pointer; transition: 0.3s;
+      min-width: 100px;
+    }
+    .modal-btn.confirm { background: var(--primary-color); color: white; }
+    .modal-btn.confirm:hover { background: var(--primary-hover); }
+    .modal-btn.cancel { background: #f1f1f1; color: #333; }
+    .modal-btn.cancel:hover { background: #e0e0e0; }
+    /* --- End Modal Styles --- */
+
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>ยืนยันการสั่งซื้อ</h1>
+    <a href="shop.html" class="nav-btn">กลับหน้าร้าน</a>
+  </div>
+
+  <div class="container">
+    <div class="order-summary">
+      <h2>สรุปรายการสั่งซื้อ</h2>
+      <div id="summary-items"></div>
+      <div id="summary-total">
+        <span>รวมทั้งหมด:</span>
+        <span id="total-price">฿0</span>
+      </div>
+      <div id="cart-empty">
+        <p>ตะกร้าว่าง</p>
+        <a href="shop.html">กลับไปเลือกสินค้า</a>
+      </div>
+    </div>
+    <div class="delivery-details">
+      <h2>ข้อมูลการจัดส่ง</h2>
+      <form id="checkoutForm" onsubmit="confirmOrder(event)">
+        <label for="name">ชื่อผู้รับ</label>
+        <input type="text" id="name" placeholder="กรอกชื่อ-นามสกุล" required>
+        
+        <label for="address">ที่อยู่</label>
+        <textarea id="address" placeholder="บ้านเลขที่, ถนน, ตำบล, อำเภอ, จังหวัด, รหัสไปรษณีย์" required></textarea>
+        
+        <label for="phone">เบอร์โทรศัพท์</label>
+        <input type="tel" id="phone" placeholder="กรอกเบอร์โทรศัพท์" required>
+
+        <label>ช่องทางการชำระเงิน</label>
+        <div class="payment-options">
+          
+          <div class="payment-option">
+            <input type="radio" id="pay-cod" name="paymentMethod" value="เก็บเงินปลายทาง" required checked>
+            <label for="pay-cod">💵 เก็บเงินปลายทาง (COD)</label>
+          </div>
+          
+          <div class="payment-option">
+            <input type="radio" id="pay-promptpay" name="paymentMethod" value="พร้อมเพย์">
+            <label for="pay-promptpay">🅿️ พร้อมเพย์ (PromptPay)</label>
+          </div>
+
+          <div class="payment-option">
+            <input type="radio" id="pay-transfer" name="paymentMethod" value="โอนผ่านธนาคาร">
+            <label for="pay-transfer">🏦 โอนผ่านธนาคาร</label>
+          </div>
+
+          <div id="bank-list">
+            <label>กรุณาเลือกธนาคาร:</label>
+            <div class="bank-option">
+              <input type="radio" id="bank-kbank" name="bankName" value="กสิกรไทย">
+              <label for="bank-kbank">KBank (กสิกรไทย)</label>
+            </div>
+            <div class="bank-option">
+              <input type="radio" id="bank-scb" name="bankName" value="ไทยพาณิชย์">
+              <label for="bank-scb">SCB (ไทยพาณิชย์)</label>
+            </div>
+            <div class="bank-option">
+              <input type="radio" id="bank-bbl" name="bankName" value="กรุงเทพ">
+              <label for="bank-bbl">BBL (กรุงเทพ)</label>
+            </div>
+            <div class="bank-option">
+              <input type="radio" id="bank-ktb" name="bankName" value="กรุงไทย">
+              <label for="bank-ktb">KTB (กรุงไทย)</label>
+            </div>
+          </div>
+        </div>
+        <button id="confirmBtn" type="submit" class="confirm-btn">ยืนยันการสั่งซื้อ</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="customModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3 id="modalTitle">หัวข้อ</h3>
+      <p id="modalMessage">ข้อความ...</p>
+      <div class="modal-actions">
+        <button id="modalBtnConfirm" class="modal-btn confirm">ตกลง</button>
+        <button id="modalBtnCancel" class="modal-btn cancel">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+  <script>
+   const firebaseConfig = {
+      apiKey: "AIzaSyAnJP2Y3otef0eBDp6Ki4fOiNDt2fqqhOg",
+      authDomain: "archewafood.firebaseapp.com",
+      projectId: "archewafood",
+      storageBucket: "archewafood.firebasestorage.app",
+      messagingSenderId: "539717560346",
+      appId: "1:539717560346:web:a9a69334d4c8a8839349a3",
+      measurementId: "G-JVGLXNK8N9"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let currentCart = [];
+    let totalPrice = 0;
+    let currentUser = null;
+
+    // --- (NEW) Custom Modal Functions ---
+    const modal = document.getElementById('customModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalBtnConfirm = document.getElementById('modalBtnConfirm');
+    const modalBtnCancel = document.getElementById('modalBtnCancel');
+    let resolvePromise;
+
+    function showModal(title, message, type) {
+      modalTitle.innerText = title;
+      modalMessage.innerText = message;
+      modal.style.display = 'flex';
+      
+      if (type === 'alert') {
+        modalBtnConfirm.innerText = 'ตกลง';
+        modalBtnCancel.style.display = 'none';
+      } else { // 'confirm'
+        modalBtnConfirm.innerText = 'ยืนยัน';
+        modalBtnCancel.innerText = 'ยกเลิก';
+        modalBtnCancel.style.display = 'inline-block';
+      }
+      
+      return new Promise((resolve) => {
+        resolvePromise = resolve;
+        modalBtnConfirm.onclick = () => {
+          modal.style.display = 'none';
+          resolvePromise(true); 
+        };
+        modalBtnCancel.onclick = () => {
+          modal.style.display = 'none';
+          resolvePromise(false);
+        };
+      });
+    }
+    function customAlert(title, message) {
+      return showModal(title, message, 'alert');
+    }
+    // --- End Custom Modal Functions ---
+
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = 'index.html';
+      } else {
+        currentUser = user; 
+        loadCartFromStorage();
+        setupPaymentLogic(); 
+      }
+    });
+
+    function setupPaymentLogic() {
+      // (ฟังก์ชันนี้เหมือนเดิม)
+      const paymentRadios = document.querySelectorAll('input[name="paymentMethod"]');
+      const bankListDiv = document.getElementById('bank-list');
+      const bankRadios = document.querySelectorAll('input[name="bankName"]');
+
+      paymentRadios.forEach(radio => {
+        radio.addEventListener('change', (event) => {
+          if (event.target.id === 'pay-transfer') {
+            bankListDiv.style.display = 'block';
+            bankRadios.forEach(bank => bank.required = true);
+          } else {
+            bankListDiv.style.display = 'none';
+            bankRadios.forEach(bank => {
+              bank.required = false;
+              bank.checked = false;
+            });
+          }
+        });
+      });
+    }
+
+    function loadCartFromStorage() {
+      // (ฟังก์ชันนี้เหมือนเดิม)
+      const cartData = localStorage.getItem('foodCart');
+      if (!cartData) {
+        showEmptyCart();
+        return;
+      }
+      currentCart = JSON.parse(cartData);
+      if (currentCart.length === 0) {
+        showEmptyCart();
+        return;
+      }
+      renderSummary(currentCart);
+    }
+
+    function renderSummary(cart) {
+      // (ฟังก์ชันนี้เหมือนเดิม)
+      const itemsDiv = document.getElementById('summary-items');
+      itemsDiv.innerHTML = '';
+      totalPrice = 0;
+      cart.forEach(item => {
+        const itemTotalPrice = item.price * item.quantity;
+        itemsDiv.innerHTML += `
+          <div class="summary-item">
+            <span>${item.quantity} x ${item.name}</span>
+            <span>฿${itemTotalPrice}</span>
+          </div>
+        `;
+        totalPrice += itemTotalPrice; 
+      });
+      document.getElementById('total-price').innerText = '฿' + totalPrice;
+    }
+
+    function showEmptyCart() {
+      // (ฟังก์ชันนี้เหมือนเดิม)
+      document.querySelector('.order-summary').style.display = 'none';
+      document.querySelector('.delivery-details').style.display = 'none';
+      document.getElementById('cart-empty').style.display = 'block';
+      document.getElementById('summary-items').style.display = 'none';
+      document.getElementById('summary-total').style.display = 'none';
+    }
+
+    // (*** UPDATE ***) แก้ไขฟังก์ชันนี้ทั้งหมด
+    async function confirmOrder(event) {
+      event.preventDefault(); 
+      const btn = document.getElementById('confirmBtn');
+      btn.disabled = true;
+      btn.innerText = "กำลังบันทึก...";
+
+      let finalPaymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+      
+      if (finalPaymentMethod === 'โอนผ่านธนาคาร') {
+        const selectedBank = document.querySelector('input[name="bankName"]:checked');
+        if (!selectedBank) {
+          // (*** UPDATE ***) เปลี่ยนจาก alert เป็น customAlert
+          await customAlert("ข้อมูลไม่ครบ", "กรุณาเลือกธนาคารที่ต้องการโอน");
+          btn.disabled = false;
+          btn.innerText = "ยืนยันการสั่งซื้อ";
+          return;
+        }
+        finalPaymentMethod += " - " + selectedBank.value;
+      }
+
+      const orderData = {
+        customerName: document.getElementById('name').value,
+        address: document.getElementById('address').value,
+        phone: document.getElementById('phone').value,
+        paymentMethod: finalPaymentMethod,
+        items: currentCart, 
+        total: totalPrice,
+        status: "pending",
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection("orders").add(orderData);
+        // (*** UPDATE ***) เปลี่ยนจาก alert เป็น customAlert
+        await customAlert("สำเร็จ!", "สั่งซื้อสำเร็จ! ขอบคุณครับ");
+        localStorage.removeItem('foodCart'); 
+        window.location.href = 'shop.html';
+      } catch (err) {
+        console.error("Error saving order:", err);
+        // (*** UPDATE ***) เปลี่ยนจาก alert เป็น customAlert
+        await customAlert("เกิดข้อผิดพลาด", "เกิดข้อผิดพลาดในการบันทึกออเดอร์");
+        btn.disabled = false;
+        btn.innerText = "ยืนยันการสั่งซื้อ";
+      }
+    }
+  </script>
+</body>
+</html>
